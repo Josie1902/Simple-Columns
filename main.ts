@@ -115,46 +115,35 @@ export default class ColumnsPlugin extends Plugin {
 			// Load custom styles from localStorage - set via column settings modal
 			const storageKey = `sc-column-widths-${blockId}`;
 
-			// [NEW FEATURE] Loading optional width styles from yaml
-			if (providedRatios.some(r => r !== 0)) {
-				const codeBlockEl = document.querySelector<HTMLElement>('.cm-preview-code-block');
-				const containerWidth = codeBlockEl!.offsetWidth;
+			// Determine column widths from YAML ratios or localStorage
+			const hasYamlRatios = providedRatios.some(r => r !== 0);
+			let columnWidths: string[] = [];
 
-				if (containerWidth <= 0) return;
-				const resizerWidthPx = this.settings.resizerWidth || DEFAULT_SETTINGS.resizerWidth;
-				const resizerPercent = (resizerWidthPx / containerWidth) * 100;
-				const totalResizers = Math.max(totalCols - 1, 0);
-				const totalResizerPercent = resizerPercent * totalResizers;
-				let remainingPercent = 100 - totalResizerPercent;
-
+			if (hasYamlRatios) {
+				// YAML ratios are the source of truth when provided
 				const providedSum = providedRatios.reduce((a, b) => a + b, 0);
 				const zeroCount = providedRatios.filter(r => r === 0).length;
-				const fillValue = (remainingPercent - providedSum) / zeroCount;
 
-				if (providedRatios.some(r => r === 0)) {
-				    providedRatios = providedRatios.map(r => (r === 0 ? fillValue : r));
-				} else {
-				    const halfOfResizer = resizerPercent / 2
-					providedRatios = providedRatios.map(x => x-halfOfResizer)
+				if (zeroCount > 0) {
+					const fillValue = (100 - providedSum) / zeroCount;
+					providedRatios = providedRatios.map(r => (r === 0 ? fillValue : r));
 				}
 
-				const checkSum = providedRatios.reduce((a, b) => a + b, 0) + totalResizerPercent;
-				if (Math.round(checkSum) !== 100) {
-    			    // Create a visible error message in the preview
-    			    const errorDiv = document.createElement("div");
-    			    errorDiv.style.color = "red";
-    			    errorDiv.style.fontWeight = "bold";
-    			    errorDiv.textContent = `Error: Column ratios must sum to 100%. Currently sum is ${checkSum}%.`;
-    			    el.appendChild(errorDiv);
-    			    return; // Stop further rendering
-    			}
-				
-				const providedRatiosString = providedRatios.map(r => `${r}%`);
-				this.app.saveLocalStorage(storageKey, JSON.stringify(providedRatiosString));
-			}
+				const checkSum = providedRatios.reduce((a, b) => a + b, 0);
+				if (Math.abs(Math.round(checkSum) - 100) > 1) {
+					const errorDiv = document.createElement("div");
+					errorDiv.style.color = "red";
+					errorDiv.style.fontWeight = "bold";
+					errorDiv.textContent = `Error: Column ratios must sum to 100%. Currently sum is ${checkSum}%.`;
+					el.appendChild(errorDiv);
+					return;
+				}
 
-			const savedWidths = this.app.loadLocalStorage(storageKey);
-			const columnWidths: string[] = savedWidths ? JSON.parse(savedWidths) : [];	
+				columnWidths = providedRatios.map(r => `${r}%`);
+			} else {
+				const savedWidths = this.app.loadLocalStorage(storageKey);
+				columnWidths = savedWidths ? JSON.parse(savedWidths) : [];
+			}	
 
 			const savedAlignments = this.app.loadLocalStorage(`sc-columnAlignments-${blockId}`);
 			const columnAlignments: Record<number, "left" | "center" | "right"> = savedAlignments ? JSON.parse(savedAlignments) : {};
@@ -191,7 +180,7 @@ export default class ColumnsPlugin extends Plugin {
 				const align = columnAlignments[i] ?? "left";
 				const bg = columnBackgrounds[i] || "var(--background-primary)";
 				const textColor = columnTextColors[i] || "var(--text-normal)";
-				const width = columnWidths[i - 1] || `${100 / parts.length-1}%`;
+				const width = columnWidths[i - 1] || `${100 / (parts.length - 1)}%`;
 
 				col.style.setProperty('--sc-column-bg', bg);
 				col.style.setProperty('--sc-column-text-color', textColor);

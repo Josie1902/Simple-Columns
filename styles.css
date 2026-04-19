@@ -47,7 +47,7 @@ If your plugin does not need CSS, delete this file.
 .column-style {
   background-color: var(--sc-column-bg, var(--background-primary));
   color: var(--sc-column-text-color, var(--text-normal));
-  flex: 1 0 var(--sc-column-width);
+  flex: 0 1 var(--sc-column-width);
 }
 
 /* Resizer */
@@ -118,6 +118,38 @@ If your plugin does not need CSS, delete this file.
   background-color: var(--interactive-accent);
   border-color: var(--interactive-accent);
   color: var(--background-primary);
+}
+
+/* === Mobile Responsiveness === */
+
+/* Obsidian mobile and narrow panes: stack columns vertically */
+@media screen and (max-width: 600px) {
+  .markdown-columns-resizable {
+    flex-direction: column;
+  }
+
+  .markdown-columns-resizable .column-style {
+    flex-basis: auto !important;
+    width: 100%;
+  }
+
+  .markdown-columns-resizable .column-resizer {
+    display: none;
+  }
+}
+
+/* Obsidian uses .is-mobile on the body when running on mobile devices */
+.is-mobile .markdown-columns-resizable {
+  flex-direction: column;
+}
+
+.is-mobile .markdown-columns-resizable .column-style {
+  flex-basis: auto !important;
+  width: 100%;
+}
+
+.is-mobile .markdown-columns-resizable .column-resizer {
+  display: none;
 }
 
 /* === Settings === */
